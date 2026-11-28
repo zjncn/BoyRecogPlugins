@@ -23,16 +23,20 @@ $ErrorActionPreference = 'Stop'
 # 文件夹名与 DLL 文件名、插件名称是三件不同的事（开发说明 1.3 节），这里特意用更易读的文件夹名。
 # info.json 是悦听商店实用工具识别插件包用的元数据；minBoyVersion 参考现有 BoyRecogPaddle 插件声明的
 # 同一接口版本下限（v12.13），并非官方另行确认的数字，版本变化后请核实调整。
+# StoreVersion 是商店里展示的语义化版本号（工具校验必须是 vX.Y.Z 三段式），与 DLL 内部四段式的
+# ProductVersion（$Version 参数，如 2026.11.28.1）是两套独立编号，发新版时手动按需递增。
 $plugins = @(
     @{
         Dll = 'BoyRecogBeMyEyes'; Folder = 'Be My Eyes'; Title = 'Be My AI 识别插件'
         Description = '基于 Be My AI（Be My Eyes）的图片描述与追问插件，协议移植自 visAware。'
         MinBoyVersion = 'v12.13'
+        StoreVersion = 'v1.0.0'
     },
     @{
         Dll = 'BoyRecogBaimiao'; Folder = '白描'; Title = '白描识别插件'
         Description = '基于白描网页版的文字识别与公式识别插件，协议移植自 visAware。'
         MinBoyVersion = 'v12.13'
+        StoreVersion = 'v1.0.0'
     }
 )
 $author = '毛毛虫'
@@ -68,7 +72,7 @@ try {
             displayName = $plugin.Title
             description = $plugin.Description
             author = $author
-            version = "v$Version"
+            version = $plugin.StoreVersion
             minBoyVersion = $plugin.MinBoyVersion
             mainFile = ($plugin.Dll + '.dll')
         }
