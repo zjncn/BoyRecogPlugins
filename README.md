@@ -11,7 +11,12 @@
 
 ## 下载与安装
 
-从 [GitCode 发行版](https://gitcode.com/zjn046/BoyRecogPlugins/-/releases) 下载 `BoyRecogBeMyEyes.zip` 或 `BoyRecogBaimiao.zip`，
+下载（始终指向最新发布，不用随版本更新改链接）：
+
+- Be My AI 识别插件：<https://api.gitcode.com/api/v5/repos/zjn046/BoyRecogPlugins/releases/latest/attach_files/BoyRecogBeMyEyes.zip/download>
+- 白描识别插件：<https://api.gitcode.com/api/v5/repos/zjn046/BoyRecogPlugins/releases/latest/attach_files/BoyRecogBaimiao.zip/download>
+
+也可以在 [GitCode 发行版](https://gitcode.com/zjn046/BoyRecogPlugins/-/releases) 页面按版本浏览和下载。
 把解压出的文件夹（`Be My Eyes` / `白描`）放到：
 
 ```
