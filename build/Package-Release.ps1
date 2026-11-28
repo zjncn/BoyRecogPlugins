@@ -20,10 +20,22 @@ $ErrorActionPreference = 'Stop'
 
 # 每个插件一个文件夹，压缩包根目录就是该文件夹，可直接解压到
 # %APPDATA%\BoyPcReader\plugins\Recognition\ 下使用。
+# 文件夹名与 DLL 文件名、插件名称是三件不同的事（开发说明 1.3 节），这里特意用更易读的文件夹名。
+# info.json 是悦听商店实用工具识别插件包用的元数据；minBoyVersion 参考现有 BoyRecogPaddle 插件声明的
+# 同一接口版本下限（v12.13），并非官方另行确认的数字，版本变化后请核实调整。
 $plugins = @(
-    @{ Dll = 'BoyRecogBeMyEyes'; Folder = 'BeMyEyes'; Title = 'Be My AI 识别插件' },
-    @{ Dll = 'BoyRecogBaimiao'; Folder = 'Baimiao'; Title = '白描识别插件' }
+    @{
+        Dll = 'BoyRecogBeMyEyes'; Folder = 'Be My Eyes'; Title = 'Be My AI 识别插件'
+        Description = '基于 Be My AI（Be My Eyes）的图片描述与追问插件，协议移植自 visAware。'
+        MinBoyVersion = 'v12.13'
+    },
+    @{
+        Dll = 'BoyRecogBaimiao'; Folder = '白描'; Title = '白描识别插件'
+        Description = '基于白描网页版的文字识别与公式识别插件，协议移植自 visAware。'
+        MinBoyVersion = 'v12.13'
+    }
 )
+$author = '毛毛虫'
 
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $buildPath = (Resolve-Path -LiteralPath $BuildDirectory).Path
@@ -48,6 +60,22 @@ try {
         [IO.Directory]::CreateDirectory($pluginFolder) | Out-Null
         Copy-Item -LiteralPath $dll -Destination $pluginFolder
         Copy-Item -LiteralPath (Join-Path $repositoryRoot 'COPYING.txt') -Destination $pluginFolder
+
+        $info = [ordered]@{
+            type = 'recognition_plugin'
+            name = $plugin.Dll
+            variant = ''
+            displayName = $plugin.Title
+            description = $plugin.Description
+            author = $author
+            version = "v$Version"
+            minBoyVersion = $plugin.MinBoyVersion
+            mainFile = ($plugin.Dll + '.dll')
+        }
+        [IO.File]::WriteAllText(
+            (Join-Path $pluginFolder 'info.json'),
+            ($info | ConvertTo-Json),
+            [Text.UTF8Encoding]::new($false))
 
         $readme = @"
 $($plugin.Title) $Version

@@ -12,7 +12,7 @@
 ## 下载与安装
 
 从 [GitCode 发行版](https://gitcode.com/zjn046/BoyRecogPlugins/-/releases) 下载 `BoyRecogBeMyEyes.zip` 或 `BoyRecogBaimiao.zip`，
-把解压出的文件夹（`BeMyEyes` / `Baimiao`）放到：
+把解压出的文件夹（`Be My Eyes` / `白描`）放到：
 
 ```
 %APPDATA%\BoyPcReader\plugins\Recognition\
