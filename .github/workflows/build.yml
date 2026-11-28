@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # 保益悦听是 32 位程序，插件必须是 x86 DLL。
+      - name: Configure (x86)
+        shell: pwsh
+        run: cmake -S . -B _build -A Win32 "-DBOYRECOG_VERSION=0.0.0.${{ github.run_number }}"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build _build --config Release
+
+      # 单元测试 + 冒烟测试（加载 DLL、核对导出表/版本资源/引擎能力声明）。
+      - name: Test
+        shell: pwsh
+        run: ctest --test-dir _build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: ./build/Package-Release.ps1 -BuildDirectory _build/out/Release -OutputDirectory dist -Version "0.0.0.${{ github.run_number }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoyRecogPlugins-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error

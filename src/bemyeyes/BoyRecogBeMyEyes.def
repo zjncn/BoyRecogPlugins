@@ -1,0 +1,8 @@
+LIBRARY BoyRecogBeMyEyes
+EXPORTS
+    BoyRecogInit
+    BoyRecogUninit
+    BoyRecogGetEngineList
+    BoyRecogDescribeImage
+    BoyRecogImageChat
+    BoyRecogSettings

@@ -1,0 +1,8 @@
+LIBRARY BoyRecogBaimiao
+EXPORTS
+    BoyRecogInit
+    BoyRecogUninit
+    BoyRecogGetEngineList
+    BoyRecogOcrText
+    BoyRecogOcrItems
+    BoyRecogSettings

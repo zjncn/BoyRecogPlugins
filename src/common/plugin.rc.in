@@ -1,0 +1,31 @@
+#pragma code_page(65001)
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION @BOYRECOG_VERSION_COMMA@
+ PRODUCTVERSION @BOYRECOG_VERSION_COMMA@
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "BoyRecog Plugins"
+            VALUE "FileDescription", "@BOY_FILE_DESCRIPTION@"
+            VALUE "FileVersion", "@BOYRECOG_VERSION@"
+            VALUE "InternalName", "@BOY_DLL_NAME@"
+            VALUE "LegalCopyright", "GPL-2.0-or-later. Portions derived from visAware by Cary-rowen."
+            VALUE "OriginalFilename", "@BOY_DLL_NAME@.dll"
+            VALUE "ProductName", "@BOY_PRODUCT_NAME@"
+            VALUE "ProductVersion", "@BOYRECOG_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0804, 1200
+    END
+END

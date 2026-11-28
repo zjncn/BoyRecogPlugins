@@ -1,0 +1,120 @@
+name: Publish Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: GitCode Release 更新日志
+        required: true
+        type: string
+
+concurrency:
+  group: windows-public-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    environment: public-release
+    env:
+      # GitCode 上的公开发布仓库；可在 GitHub 仓库 Settings → Variables 里覆盖，不必改工作流。
+      GITCODE_OWNER: ${{ vars.GITCODE_OWNER || 'zjn046' }}
+      GITCODE_REPOSITORY: ${{ vars.GITCODE_REPOSITORY || 'BoyRecogPlugins' }}
+      GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate release secrets
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GITCODE_TOKEN)) {
+            throw 'GITCODE_TOKEN is not configured.'
+          }
+
+      - name: Calculate China-time release version (no Release created)
+        id: version
+        shell: pwsh
+        run: |
+          $chinaNow = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId(
+            [DateTime]::UtcNow,
+            'China Standard Time')
+          $prefix = '{0}.{1}.{2}.' -f $chinaNow.Year, $chinaNow.Month, $chinaNow.Day
+          $pattern = '^v?' + [Regex]::Escape($prefix) + '(?<sequence>[0-9]+)$'
+          $maximumSequence = 0
+          $headers = @{
+            Accept = 'application/json'
+            'PRIVATE-TOKEN' = $env:GITCODE_TOKEN
+            'User-Agent' = 'BoyRecogPlugins-Publisher/1.0'
+          }
+          $releases = Invoke-RestMethod `
+            -Uri "https://api.gitcode.com/api/v5/repos/$env:GITCODE_OWNER/$env:GITCODE_REPOSITORY/releases?page=1&per_page=100" `
+            -Headers $headers
+          foreach ($release in $releases) {
+            $match = [Regex]::Match([string]$release.tag_name, $pattern)
+            if ($match.Success) {
+              $sequence = [int]$match.Groups['sequence'].Value
+              if ($sequence -gt $maximumSequence) {
+                $maximumSequence = $sequence
+              }
+            }
+          }
+          $version = $prefix + ($maximumSequence + 1)
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Release version: $version"
+
+      # 版本号写进 DLL 的版本资源（ProductVersion），读屏据此显示插件版本。
+      - name: Configure (x86)
+        shell: pwsh
+        run: cmake -S . -B _build -A Win32 "-DBOYRECOG_VERSION=$env:VERSION"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build _build --config Release
+
+      - name: Run tests
+        shell: pwsh
+        run: ctest --test-dir _build -C Release --output-on-failure
+
+      - name: Package and prepare notes
+        shell: pwsh
+        env:
+          DISPATCH_RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          ./build/Package-Release.ps1 `
+            -BuildDirectory _build/out/Release `
+            -OutputDirectory windows-release `
+            -Version $env:VERSION
+          $notes = $env:DISPATCH_RELEASE_NOTES
+          if ([string]::IsNullOrWhiteSpace($notes)) {
+            $notes = "Windows 版本 $env:VERSION"
+          }
+          [IO.File]::WriteAllText(
+            (Join-Path $env:GITHUB_WORKSPACE 'windows-release/release-notes.md'),
+            $notes.Trim(),
+            [Text.UTF8Encoding]::new($false))
+
+      - name: Upload assets, verify, then publish GitCode Release
+        shell: pwsh
+        run: >
+          ./build/Publish-GitCodeRelease.ps1
+          -Owner $env:GITCODE_OWNER
+          -Repository $env:GITCODE_REPOSITORY
+          -TagName "v$env:VERSION"
+          -ReleaseName "Windows $env:VERSION"
+          -NotesPath windows-release/release-notes.md
+          -TargetCommitish main
+          -AssetPaths
+          windows-release/BoyRecogBeMyEyes.zip,
+          windows-release/BoyRecogBeMyEyes.dll,
+          windows-release/BoyRecogBaimiao.zip,
+          windows-release/BoyRecogBaimiao.dll,
+          windows-release/SHA256SUMS.txt
