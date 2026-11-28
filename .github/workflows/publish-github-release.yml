@@ -1,0 +1,86 @@
+name: Publish GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: Release 更新日志
+        required: true
+        type: string
+
+concurrency:
+  group: github-public-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 版本号沿用项目既有的“中国时间.当天序号”规则，序号取 GitHub 已有 Release 里当天最大值 + 1。
+      - name: Calculate China-time release version
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $chinaNow = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'China Standard Time')
+          $prefix = '{0}.{1}.{2}.' -f $chinaNow.Year, $chinaNow.Month, $chinaNow.Day
+          $pattern = '^v?' + [Regex]::Escape($prefix) + '(?<sequence>[0-9]+)$'
+          $maximumSequence = 0
+          $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 200 --json tagName | ConvertFrom-Json
+          foreach ($release in $existing) {
+            $match = [Regex]::Match([string]$release.tagName, $pattern)
+            if ($match.Success) {
+              $sequence = [int]$match.Groups['sequence'].Value
+              if ($sequence -gt $maximumSequence) {
+                $maximumSequence = $sequence
+              }
+            }
+          }
+          $version = $prefix + ($maximumSequence + 1)
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Release version: $version"
+
+      - name: Configure (x86)
+        shell: pwsh
+        run: cmake -S . -B _build -A Win32 "-DBOYRECOG_VERSION=$env:VERSION"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build _build --config Release
+
+      - name: Run tests
+        shell: pwsh
+        run: ctest --test-dir _build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: ./build/Package-Release.ps1 -BuildDirectory _build/out/Release -OutputDirectory dist -Version $env:VERSION
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          gh release create "v$env:VERSION" `
+            (Resolve-Path dist/BoyRecogBeMyEyes.zip) `
+            (Resolve-Path dist/BoyRecogBeMyEyes.dll) `
+            (Resolve-Path dist/BoyRecogBaimiao.zip) `
+            (Resolve-Path dist/BoyRecogBaimiao.dll) `
+            (Resolve-Path dist/SHA256SUMS.txt) `
+            --repo $env:GITHUB_REPOSITORY `
+            --title "Windows $env:VERSION" `
+            --notes $env:RELEASE_NOTES `
+            --target main

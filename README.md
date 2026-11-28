@@ -11,12 +11,12 @@
 
 ## 下载与安装
 
-下载（始终指向最新发布，不用随版本更新改链接）：
+下载（始终指向最新发布，不用随版本更新改链接，GitHub 官方支持的固定写法）：
 
-- Be My AI 识别插件：<https://api.gitcode.com/api/v5/repos/zjn046/BoyRecogPlugins/releases/latest/attach_files/BoyRecogBeMyEyes.zip/download>
-- 白描识别插件：<https://api.gitcode.com/api/v5/repos/zjn046/BoyRecogPlugins/releases/latest/attach_files/BoyRecogBaimiao.zip/download>
+- Be My AI 识别插件：<https://github.com/zjncn/BoyRecogPlugins/releases/latest/download/BoyRecogBeMyEyes.zip>
+- 白描识别插件：<https://github.com/zjncn/BoyRecogPlugins/releases/latest/download/BoyRecogBaimiao.zip>
 
-也可以在 [GitCode 发行版](https://gitcode.com/zjn046/BoyRecogPlugins/-/releases) 页面按版本浏览和下载。
+也可以在 [GitHub 发行版](https://github.com/zjncn/BoyRecogPlugins/releases) 页面按版本浏览和下载。
 把解压出的文件夹（`Be My Eyes` / `白描`）放到：
 
 ```
@@ -69,25 +69,20 @@ _build\out\Release\live_probe.exe C:\path\to\test.png
 不设环境变量时只会用明显虚假的账号探测登录接口，确认网络链路和错误处理正常。
 令牌保存在 `BOYRECOG_CONFIG_DIR`（默认 `.\live_probe_config`），不会写进真实的文档目录。
 
-## 发布到 GitCode
+## 发布到 GitHub Release
 
-仿照网易云音乐项目：源码在 GitHub，**公开发布走 GitCode**（国内下载快）。
+源码和发布都在 GitHub，不需要额外的令牌——`gh release create` 用 Actions 自带的
+`GITHUB_TOKEN` 就能创建 Release，仓库 Settings 里把 Actions 权限设为 Read and write 即可。
 
-1. 在 GitCode 建一个公开仓库（默认 `zjn046/BoyRecogPlugins`，**要有 `main` 分支和至少一次提交**，建仓时勾选初始化 README 即可）。
-   换了账号或仓库名，在 GitHub 仓库的 Settings → Secrets and variables → Actions → Variables 里设置
-   `GITCODE_OWNER`、`GITCODE_REPOSITORY`，不用改工作流。
-2. 在 GitHub 仓库的 Secrets 里添加 `GITCODE_TOKEN`（GitCode 个人访问令牌，需要仓库读写权限）：
-   `gh secret set GITCODE_TOKEN`。
-3. 在 Actions 里手动运行 **Publish Windows Release**，填写更新日志。工作流会：
-   - 按中国时间计算版本号 `年.月.日.序号`（序号取 GitCode 现有 Release 里当天最大值 + 1），写进 DLL 的版本资源；
-   - 编译 x86、跑全部测试、打包；
-   - 先建预发布 Release → 上传全部文件并校验 → 再提升为正式版（失败可重跑，会续传）。
+在 Actions 里手动运行 **Publish GitHub Release**，填写更新日志。工作流会：
+- 按中国时间计算版本号 `年.月.日.序号`（序号取已有 Release 里当天最大值 + 1），写进 DLL 的版本资源；
+- 编译 x86、跑全部测试、打包；
+- 一步创建 Release 并上传全部文件。
 
 | 工作流 | 作用 |
 | --- | --- |
 | `build.yml` | 每次推送/PR：编译、测试、打包，上传到 Actions 产物 |
-| `publish-windows-release.yml` | 手动：编译、测试、发布到 GitCode Release |
-| `update-gitcode-release-notes.yml` | 手动：修改已发布 Release 的更新日志 |
+| `publish-github-release.yml` | 手动：编译、测试、发布到 GitHub Release |
 
 ## 目录结构
 
@@ -97,7 +92,7 @@ src/common/               WinHTTP 客户端、WIC 图片处理、DPAPI 存储、
 src/bemyeyes/             Be My AI：登录、Engine.IO 网关、图片上传、追问
 src/baimiao/              白描：登录、上传、轮询；结果归一化与按行/列排版
 tests/                    单元测试、冒烟测试、实机探针
-build/                    打包与 GitCode 发布脚本
+build/                    打包脚本
 ```
 
 ## 许可证
