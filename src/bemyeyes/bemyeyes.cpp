@@ -100,9 +100,17 @@ void ClearTokenIfMatches(const std::string& token) {
 
 // ------------------------------------------------------------------ HTTP 客户端
 
+// 同一个 WinHTTP 会话句柄只在创建时做一次代理自动检测（WPAD），之后发出的请求都不会重新检测；
+// 每次识别/追问都新建一个 Client（进而新建 HttpSession）就等于每次都重新测一次代理，没必要地
+// 变慢。这里用进程内共享的单例，代理检测只在本插件被读屏加载后第一次调用时做一次。
+HttpSession& SharedSession() {
+    static HttpSession session(kUserAgentW, true);
+    return session;
+}
+
 class Client {
 public:
-    explicit Client(std::string token) : token_(std::move(token)), session_(kUserAgentW, true) {}
+    explicit Client(std::string token) : token_(std::move(token)), session_(SharedSession()) {}
 
     const std::string& token() const { return token_; }
 
@@ -205,7 +213,7 @@ public:
 
 private:
     std::string token_;
-    HttpSession session_;
+    HttpSession& session_;
 };
 
 // ------------------------------------------------------------------ 网关（Engine.IO 长轮询）

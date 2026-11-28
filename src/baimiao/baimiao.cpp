@@ -185,10 +185,19 @@ std::string GetOrCreateDeviceUuid() {
 
 // ------------------------------------------------------------------ Web 客户端
 
+// WinHTTP 会话句柄创建时会做一次代理自动检测（WPAD），这一步在没有配置代理的网络上也要走完
+// 整套发现流程，比较慢；但同一个会话句柄内发出的后续请求不会重复检测。每次识别都新建一个
+// HttpSession 就等于每次都重新测一次代理，是识别变慢的主要原因。这里用进程内共享的单例，
+// 代理检测只在本插件被读屏加载后第一次识别时做一次。
+HttpSession& SharedSession() {
+    static HttpSession session(kUserAgentW, false);
+    return session;
+}
+
 class WebClient {
 public:
     WebClient(std::string deviceUuid, std::string loginToken)
-        : uuid_(std::move(deviceUuid)), token_(std::move(loginToken)), session_(kUserAgentW, false) {}
+        : uuid_(std::move(deviceUuid)), token_(std::move(loginToken)), session_(SharedSession()) {}
 
     static WebClient FromStoredLogin() {
         std::optional<Session> session;
@@ -478,7 +487,7 @@ private:
 
     std::string uuid_;
     std::string token_;
-    HttpSession session_;
+    HttpSession& session_;
 };
 
 }  // namespace
