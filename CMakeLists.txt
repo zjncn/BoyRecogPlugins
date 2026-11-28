@@ -85,6 +85,10 @@ if(BOYRECOG_LIVE_PROBE)
   add_executable(live_probe tests/live_probe.cpp src/bemyeyes/bemyeyes.cpp src/baimiao/baimiao.cpp)
   target_include_directories(live_probe PRIVATE src/bemyeyes src/baimiao)
   target_link_libraries(live_probe PRIVATE baimiao_result)
+
+  # 打开插件的设置对话框并枚举控件（需要交互式桌面）。
+  add_executable(dialog_probe tests/dialog_probe.cpp)
+  target_link_libraries(dialog_probe PRIVATE boyrecog_common)
 endif()
 add_executable(baimiao_result_tests tests/baimiao_result_tests.cpp)
 target_link_libraries(baimiao_result_tests PRIVATE baimiao_result)
